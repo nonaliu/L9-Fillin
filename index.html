@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graffiti Activity</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #ecf0f1;
+            --text: #2c3e50;
+            --highlight: #f1c40f;
+            --selected-blank: #d6eaf8;
+            --filled-text: #2c3e50;
+            
+            /* Validation Colors */
+            --correct-bg: #d4edda;
+            --correct-border: #28a745;
+            --correct-text: #155724;
+            
+            --wrong-bg: #f8d7da;
+            --wrong-border: #dc3545;
+            --wrong-text: #721c24;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.8;
+            color: var(--text);
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9fbfd;
+            padding-bottom: 100px; /* Space for fixed button if needed, here just breathing room */
+        }
+
+        /* --- STICKY WORD BANK --- */
+        .sticky-header {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border: 1px solid #e1e4e8;
+            margin-bottom: 40px;
+        }
+
+        .bank-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+
+        .bank-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .instruction {
+            font-size: 0.95rem;
+            color: var(--primary);
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .word-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .word-chip {
+            padding: 8px 16px;
+            background: var(--secondary);
+            border: 1px solid #dcdcdc;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .word-chip:hover {
+            background: #dfe6e9;
+            transform: translateY(-1px);
+        }
+
+        /* State: Word Used */
+        .word-chip.used {
+            opacity: 0.4;
+            pointer-events: none;
+            text-decoration: line-through;
+            background: #f0f0f0;
+            border-color: transparent;
+        }
+
+        /* --- TEXT CONTENT --- */
+        .content-area {
+            background: white;
+            padding: 50px;
+            border-radius: 8px;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.04);
+            font-size: 1.15rem;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            text-align: center; 
+            margin-bottom: 40px; 
+            color: #34495e;
+        }
+
+        .blank {
+            display: inline-block;
+            min-width: 110px;
+            height: 1.5em;
+            vertical-align: bottom;
+            margin: 0 4px;
+            border-bottom: 2px solid #bdc3c7;
+            background-color: #f8f9fa;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 700;
+            color: transparent;
+            transition: all 0.2s;
+            border-radius: 4px 4px 0 0;
+            padding: 0 5px;
+        }
+
+        .blank:hover {
+            background-color: #e9ecef;
+            border-bottom-color: #95a5a6;
+        }
+
+        /* State: Active (Selected) */
+        .blank.active {
+            background-color: var(--selected-blank);
+            border-bottom: 3px solid var(--primary);
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+        }
+
+        /* State: Filled (Neutral) */
+        .blank.filled {
+            background-color: transparent;
+            border-bottom: 2px solid #34495e;
+            color: var(--filled-text);
+        }
+
+        .blank.filled:hover::after {
+            content: " ×";
+            font-size: 0.8em;
+            color: #c0392b;
+            opacity: 0.5;
+        }
+
+        /* --- CHECK ANSWER STATES --- */
+        .blank.correct {
+            background-color: var(--correct-bg);
+            border-bottom-color: var(--correct-border);
+            color: var(--correct-text);
+            cursor: default; /* Optional: Lock correct answers */
+        }
+        .blank.correct:hover::after { content: " ✓"; color: var(--correct-border); opacity: 1; }
+
+        .blank.incorrect {
+            background-color: var(--wrong-bg);
+            border-bottom-color: var(--wrong-border);
+            color: var(--wrong-text);
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* --- FOOTER / CHECK BUTTON --- */
+        .footer-controls {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .check-btn {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+            transition: all 0.2s;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .check-btn:hover {
+            background-color: #2ecc71;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(39, 174, 96, 0.4);
+        }
+
+        .check-btn:active {
+            transform: translateY(0);
+        }
+
+        .result-message {
+            margin-top: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            height: 1.5em; /* Prevent layout shift */
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        .flash-error { color: #e74c3c !important; }
+
+    </style>
+</head>
+<body>
+
+    <div class="sticky-header">
+        <div class="bank-header">
+            <span class="bank-title">Word Bank</span>
+            <span class="instruction" id="instructionText">1. Click a blank below to start</span>
+        </div>
+        <div class="word-list" id="wordList">
+            </div>
+    </div>
+
+    <div class="content-area">
+        <h1>Graffiti: Art or Nuisance?</h1>
+
+        <p>
+            Graffiti appears in many public spaces, such as walls, trains, bridges, and buses.
+            It can be anything from a quick <span class="blank"></span> to a large, colorful design.
+        </p>
+        <p>
+            Some people admire it as a modern <span class="blank"></span> of art, while others believe it ruins the environment.
+            This leads to the question: Is graffiti creative artwork or simply a big <span class="blank"></span>?
+        </p>
+        <p>
+            People who support graffiti say it requires real effort and <span class="blank"></span> skill.
+            Graffiti artists often begin with basic sketches and then add outlines, colors, and <span class="blank"></span>, just like other painters.
+            The only difference is that they use walls <span class="blank"></span> of paper.
+        </p>
+        <p>
+            Supporters also argue that graffiti is a way for people to <span class="blank"></span> their feelings and ideas.
+            A good example is the famous street artist Banksy. Many of his works send strong messages about society.
+            In one well-known piece, a young boy places a flower into a soldier’s gun.
+        </p>
+        <p>
+            The boy represents <span class="blank"></span>, while the gun <span class="blank"></span> violence.
+            Through images like this, Banksy encourages people to think about <span class="blank"></span> and change.
+        </p>
+        <p>
+            On the other hand, many people believe graffiti creates problems.
+            They think it is a type of visual <span class="blank"></span>, especially when it is just “tagging,” or writing someone’s name quickly and <span class="blank"></span>.
+        </p>
+        <p>
+            Graffiti is often done without <span class="blank"></span>, so cities must spend a lot of money and time <span class="blank"></span> it up.
+            For instance, Los Angeles removes hundreds of thousands of square feet of graffiti every month.
+            Some people also feel that graffiti makes neighborhoods seem unsafe because they connect it with <span class="blank"></span>.
+        </p>
+        <p>
+            With both sides <span class="blank"></span> strong arguments, the question remains: Is graffiti artistic expression, or is it <span class="blank"></span> to communities?
+        </p>
+    </div>
+
+    <div class="footer-controls">
+        <button class="check-btn" onclick="checkAnswers()">Check Answers</button>
+        <div class="result-message" id="resultMessage"></div>
+    </div>
+
+    <script>
+        // 1. Data Setup
+        const words = [
+            "signature", "harmful", "cleaning", "pollution", "peace", 
+            "permission", "crime", "form", "presenting", "innocence", 
+            "mess", "carelessly", "artistic", "express", "details", 
+            "instead", "symbolizes"
+        ].sort();
+
+        // The correct answers corresponding to the order of blanks in the HTML
+        const answerKey = [
+            "signature",    // 1
+            "form",         // 2
+            "mess",         // 3
+            "artistic",     // 4
+            "details",      // 5
+            "instead",      // 6
+            "express",      // 7
+            "innocence",    // 8
+            "symbolizes",   // 9
+            "peace",        // 10
+            "pollution",    // 11
+            "carelessly",   // 12
+            "permission",   // 13
+            "cleaning",     // 14
+            "crime",        // 15
+            "presenting",   // 16
+            "harmful"       // 17
+        ];
+
+        // DOM Elements
+        const wordListEl = document.getElementById('wordList');
+        const instructionEl = document.getElementById('instructionText');
+        const resultMsg = document.getElementById('resultMessage');
+        const blanks = document.querySelectorAll('.blank');
+
+        let activeBlank = null;
+
+        // 2. Initialization
+        function initBank() {
+            wordListEl.innerHTML = '';
+            words.forEach(word => {
+                const chip = document.createElement('div');
+                chip.className = 'word-chip';
+                chip.textContent = word;
+                chip.dataset.word = word;
+                chip.addEventListener('click', () => handleWordClick(chip));
+                wordListEl.appendChild(chip);
+            });
+        }
+
+        blanks.forEach((blank, index) => {
+            blank.dataset.index = index; // Store index to check against answerKey later
+            blank.addEventListener('click', () => handleBlankClick(blank));
+        });
+
+        // 3. Logic: Click Blank
+        function handleBlankClick(blank) {
+            // Reset validation styles immediately if user interacts
+            blank.classList.remove('correct', 'incorrect');
+            resultMsg.textContent = ""; 
+
+            // Case A: Blank is FILLED -> Clear it
+            if (blank.classList.contains('filled')) {
+                const textToRemove = blank.textContent;
+                
+                // Clear UI
+                blank.textContent = '';
+                blank.classList.remove('filled');
+                
+                // Return word to bank
+                const chip = document.querySelector(`.word-chip[data-word="${textToRemove}"]`);
+                if (chip) chip.classList.remove('used');
+
+                resetInstruction();
+                return;
+            }
+
+            // Case B: Blank is EMPTY -> Activate it
+            if (activeBlank) activeBlank.classList.remove('active');
+            activeBlank = blank;
+            activeBlank.classList.add('active');
+
+            instructionEl.textContent = "2. Now choose a word from the bank...";
+            instructionEl.style.color = "#3498db";
+        }
+
+        // 4. Logic: Click Word
+        function handleWordClick(chip) {
+            if (chip.classList.contains('used')) return;
+
+            if (!activeBlank) {
+                // Flash instruction error
+                instructionEl.textContent = "Please click a blank first!";
+                instructionEl.classList.add('flash-error');
+                setTimeout(() => {
+                    instructionEl.classList.remove('flash-error');
+                    resetInstruction();
+                }, 1000);
+                return;
+            }
+
+            // Fill Blank
+            const word = chip.dataset.word;
+            activeBlank.textContent = word;
+            activeBlank.classList.remove('active');
+            activeBlank.classList.add('filled');
+            
+            // Mark Word Used
+            chip.classList.add('used');
+
+            // Cleanup
+            activeBlank = null;
+            resetInstruction();
+        }
+
+        function resetInstruction() {
+            instructionEl.textContent = "1. Click a blank below to start";
+            instructionEl.style.color = "#7f8c8d";
+        }
+
+        // 5. Logic: Check Answers
+        function checkAnswers() {
+            let score = 0;
+            let total = blanks.length;
+            let allFilled = true;
+
+            blanks.forEach(blank => {
+                const userWord = blank.textContent.trim();
+                const correctWord = answerKey[blank.dataset.index];
+
+                // Remove previous states
+                blank.classList.remove('correct', 'incorrect');
+
+                if (userWord === "") {
+                    allFilled = false;
+                    // Optional: Mark empty ones as incorrect? 
+                    // Let's just leave them plain or mark incorrect.
+                    // Usually better to mark incorrect so they see what's missing.
+                    blank.classList.add('incorrect');
+                } else if (userWord === correctWord) {
+                    blank.classList.add('correct');
+                    score++;
+                } else {
+                    blank.classList.add('incorrect');
+                }
+            });
+
+            // Display Result
+            const percent = Math.round((score / total) * 100);
+            
+            if (score === total) {
+                resultMsg.textContent = "🎉 Perfect! All answers are correct!";
+                resultMsg.style.color = "#27ae60";
+            } else {
+                resultMsg.textContent = `You got ${score} out of ${total} correct (${percent}%). Keep trying!`;
+                resultMsg.style.color = "#e67e22";
+            }
+        }
+
+        // Run Init
+        initBank();
+
+    </script>
+</body>
+</html>
